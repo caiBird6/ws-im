@@ -9,6 +9,11 @@ dist-ssr/
 target/
 !.mvn/wrapper/maven-wrapper.jar
 
+# 全局 ~/.gitignore_global 里有 `.mvn/` 规则，这里逐级放行 Maven Wrapper 的配置
+!ws-im-server/.mvn/
+!ws-im-server/.mvn/wrapper/
+!ws-im-server/.mvn/wrapper/maven-wrapper.properties
+
 # ---------- IDE ----------
 .idea/
 *.iml
