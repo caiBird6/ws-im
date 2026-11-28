@@ -1,0 +1,107 @@
+import request from './request'
+import * as mock from './mock'
+
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+
+/* ---------------- 认证 ---------------- */
+export function register(payload) {
+  if (USE_MOCK) return mock.register(payload)
+  return request.post('/auth/register', payload)
+}
+
+export function login(payload) {
+  if (USE_MOCK) return mock.login(payload)
+  return request.post('/auth/login', payload)
+}
+
+export function logout() {
+  if (USE_MOCK) return Promise.resolve({ code: 0, data: null })
+  return request.post('/auth/logout')
+}
+
+export function getMe() {
+  if (USE_MOCK) return mock.me()
+  return request.get('/users/me')
+}
+
+/** 改自己的资料（昵称 / 签名 / 地区） */
+export function updateMe(payload) {
+  if (USE_MOCK) return mock.updateMe(payload)
+  return request.put('/users/me', payload)
+}
+
+/* ---------------- 好友 ---------------- */
+export function searchUsers(keyword) {
+  if (USE_MOCK) return mock.searchUsers(keyword)
+  return request.get('/users', { params: { keyword } })
+}
+
+/** 用户详情（看资料卡用） */
+export function getUserProfile(userId) {
+  if (USE_MOCK) return mock.getUserProfile(userId)
+  return request.get(`/users/${userId}`)
+}
+
+export function listFriends() {
+  if (USE_MOCK) return mock.listFriends()
+  return request.get('/friends')
+}
+
+export function listRequests() {
+  if (USE_MOCK) return mock.listRequests()
+  return request.get('/friends/requests', { params: { status: 'PENDING' } })
+}
+
+export function sendFriendRequest(payload) {
+  if (USE_MOCK) return mock.sendFriendRequest(payload)
+  return request.post('/friends/requests', payload)
+}
+
+export function handleRequest(id, action) {
+  if (USE_MOCK) return mock.handleRequest(id, action)
+  return request.put(`/friends/requests/${id}`, { action })
+}
+
+export function deleteFriend(friendId) {
+  if (USE_MOCK) return mock.deleteFriend(friendId)
+  return request.delete(`/friends/${friendId}`)
+}
+
+/* ---------------- 会话 ---------------- */
+export function listConversations() {
+  if (USE_MOCK) return mock.listConversations()
+  return request.get('/conversations')
+}
+
+export function createConversation(peerUserId) {
+  if (USE_MOCK) return mock.createConversation({ peerUserId })
+  return request.post('/conversations', { peerUserId })
+}
+
+export function unreadTotal() {
+  if (USE_MOCK) return mock.unreadTotal()
+  return request.get('/conversations/unread')
+}
+
+/* ---------------- 消息 ---------------- */
+export function listMessages(convId, params) {
+  if (USE_MOCK) return mock.listMessages(convId, params)
+  return request.get(`/conversations/${convId}/messages`, { params })
+}
+
+export function sendMessage(convId, payload) {
+  if (USE_MOCK) return mock.sendMessage(convId, payload)
+  return request.post(`/conversations/${convId}/messages`, payload)
+}
+
+export function markRead(convId) {
+  if (USE_MOCK) return mock.markRead(convId)
+  return request.post(`/conversations/${convId}/read`)
+}
+
+export function recallMessage(msgId) {
+  if (USE_MOCK) return mock.recallMessage(msgId)
+  return request.post(`/messages/${msgId}/recall`)
+}
+
+export { mock }
