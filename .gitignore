@@ -33,7 +33,8 @@ npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# ---------- 本地环境变量（可能含密码） ----------
+# ---------- 本地环境变量与私有配置（可能含密码） ----------
 .env
 .env.local
 .env.*.local
+application-local.yml

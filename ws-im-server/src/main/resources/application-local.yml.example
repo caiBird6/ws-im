@@ -1,0 +1,5 @@
+# 用法：把本文件复制一份，改名为 application-local.yml，然后填上你自己的密码。
+# application-local.yml 已被 .gitignore 忽略，不会进仓库。
+spring:
+  datasource:
+    password: 在这里填你的数据库密码
