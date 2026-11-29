@@ -30,6 +30,7 @@ public enum ErrorCode {
     REQUEST_ALREADY_HANDLED(30006, 409, "该申请已处理"),
 
     // ---------- 会话 / 消息 40000–40999 ----------
+    FILE_EMPTY(40000, 400, "文件不能为空"),   // 序号接在现有 30 条后面
     CONVERSATION_NOT_FOUND(40001, 404, "会话不存在"),
     NO_PERMISSION_TO_CONVERSATION(40002, 403, "无权访问该会话"),
     NOT_FRIEND(40003, 403, "你们还不是好友，无法发起会话"),
@@ -39,7 +40,8 @@ public enum ErrorCode {
     RECALL_TIMEOUT(40007, 409, "超过撤回时限（2 分钟）"),
     RECALL_NOT_OWNER(40008, 403, "只能撤回自己发送的消息"),
     ALREADY_RECALLED(40009, 409, "该消息已撤回"),
-
+    FILE_READ_FAILED(41000, 500, "文件读取失败"),
+    FILE_TOO_LARGE(42000, 413, "头像不能超过 10MB"),
     // ---------- WebSocket 50000–50999 ----------
     WS_AUTH_FAILED(50001, 401, "WebSocket 握手鉴权失败"),
 

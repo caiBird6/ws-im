@@ -104,4 +104,14 @@ export function recallMessage(msgId) {
   return request.post(`/messages/${msgId}/recall`)
 }
 
+/* ---------------- 上传 ---------------- */
+/** 头像上传。file 传 Blob/File；userId 目前靠前端带，等 JWT 拦截器做好就能删掉这个参数 */
+export function uploadAvatar(file, userId) {
+  const fd = new FormData()
+  fd.append('file', file, 'avatar.jpg')
+  fd.append('userId', userId)
+  // Content-Type 千万别手动写，axios 会自动补上带 boundary 的那个
+  return request.post('/user/avatar', fd)
+}
+
 export { mock }

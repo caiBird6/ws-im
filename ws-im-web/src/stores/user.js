@@ -5,7 +5,8 @@ import {
   login as apiLogin,
   logout as apiLogout,
   register as apiRegister,
-  updateMe
+  updateMe,
+  uploadAvatar as apiUploadAvatar
 } from '@/api'
 
 export const useUserStore = defineStore('user', () => {
@@ -57,18 +58,17 @@ export const useUserStore = defineStore('user', () => {
     return profile.value
   }
 
-  /** 设置头像（base64 dataURL）。真后端有上传接口时，这里改成先上传拿到 URL 再存 */
-  function setAvatar(dataUrl) {
-    if (!profile.value) profile.value = { avatar: dataUrl }
-    else profile.value = { ...profile.value, avatar: dataUrl }
+  /**
+   * 上传头像：把压缩好的图片丢给后端，拿回 OSS 的 URL 再记进 profile。
+   * 失败直接抛，让页面去弹提示。
+   */
+  async function uploadAvatar(file) {
+    const id = profile.value?.userId
+    if (!id) throw new Error('还没登录，无法上传头像')
+    const res = await apiUploadAvatar(file, id)
+    profile.value = { ...profile.value, avatar: res.data }
     localStorage.setItem('im_user', JSON.stringify(profile.value))
-  }
-
-  /** 清掉头像，退回「昵称首字」 */
-  function clearAvatar() {
-    if (!profile.value) return
-    profile.value = { ...profile.value, avatar: null }
-    localStorage.setItem('im_user', JSON.stringify(profile.value))
+    return res.data
   }
 
   /**
@@ -108,8 +108,7 @@ export const useUserStore = defineStore('user', () => {
     register,
     fetchMe,
     logout,
-    setAvatar,
-    clearAvatar,
+    uploadAvatar,
     updateProfile
   }
 })

@@ -13,6 +13,8 @@ const chatStore = useChatStore()
 const userStore = useUserStore()
 
 const fileRef = ref(null)
+/** 上传中：防止连点、顺便给个视觉反馈 */
+const uploading = ref(false)
 
 const name = computed(() => userStore.profile?.nickname || '未登录')
 const account = computed(() => userStore.profile?.account || '-')
@@ -47,24 +49,26 @@ async function onPickAvatar(e) {
   e.target.value = ''
   if (!file) return
 
-  if (file.size > 8 * 1024 * 1024) {
-    toast.warning('图片太大了，换一张小于 8MB 的')
+  if (!file.type?.startsWith('image/')) {
+    toast.warning('请选择图片文件')
+    return
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    toast.warning('图片太大了，换一张小于 10MB 的')
     return
   }
 
+  uploading.value = true
   try {
-    const dataUrl = await compressImage(file, 256)
-    userStore.setAvatar(dataUrl)
+    // 512px 对头像足够，压完一般几十 KB，传上去很快
+    const blob = await compressImage(file, 512, 0.9, true)
+    await userStore.uploadAvatar(blob)
     toast.success('头像已更新')
   } catch (err) {
-    toast.error(err.message || '图片处理失败')
+    toast.error(err.message || '上传失败')
+  } finally {
+    uploading.value = false
   }
-}
-
-function removeAvatar() {
-  if (!myAvatar.value) return
-  userStore.clearAvatar()
-  toast.success('已恢复默认头像')
 }
 
 /* ---------- 编辑资料 ---------- */
@@ -164,7 +168,12 @@ onMounted(async () => {
       <div class="scroll">
         <!-- 个人信息 -->
         <div class="profile">
-          <button class="avatar-btn" title="点击更换头像" @click="pickAvatar">
+          <button
+            class="avatar-btn"
+            :disabled="uploading"
+            :title="uploading ? '上传中…' : '点击更换头像'"
+            @click="pickAvatar"
+          >
             <Avatar :name="name" :size="84" :radius="0.34" :src="myAvatar" />
             <span class="cam">
               <svg viewBox="0 0 24 24" width="13" height="13">
@@ -205,7 +214,6 @@ onMounted(async () => {
               </svg>
               编辑资料
             </button>
-            <button v-if="myAvatar" class="reset-avatar" @click="removeAvatar">恢复默认头像</button>
           </div>
 
           <input ref="fileRef" type="file" accept="image/*" class="file" @change="onPickAvatar" />
@@ -273,9 +281,8 @@ onMounted(async () => {
                 <div class="eavatar-side">
                   <div class="eavatar-btns">
                     <button class="elink" @click="pickAvatar">更换头像</button>
-                    <button v-if="myAvatar" class="elink danger" @click="removeAvatar">恢复默认</button>
                   </div>
-                  <p class="etip">头像暂存在本地，等后端有上传接口后会自动同步给对方</p>
+                  <p class="etip">头像会上传到云端，换设备登录也能看到</p>
                 </div>
               </div>
 
@@ -378,6 +385,16 @@ onMounted(async () => {
   transform: translateY(0) scale(0.98);
 }
 
+/* 上传中：变淡 + 鼠标转圈，别让用户以为点没反应 */
+.avatar-btn:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.avatar-btn:disabled:hover {
+  transform: none;
+}
+
 /* 右下角小相机，告诉用户这里可以点 */
 .cam {
   position: absolute;
@@ -405,21 +422,6 @@ onMounted(async () => {
 
 .file {
   display: none;
-}
-
-.reset-avatar {
-  margin-top: 12px;
-  border: 0;
-  background: transparent;
-  color: var(--text-3);
-  font-size: 12px;
-  cursor: pointer;
-  padding: 4px 8px;
-  transition: color 0.16s;
-}
-
-.reset-avatar:hover {
-  color: var(--text-2);
 }
 
 .p-name {
@@ -692,12 +694,6 @@ onMounted(async () => {
 .elink:hover {
   background: rgba(255, 255, 255, 0.18);
 }
-.elink.danger {
-  border-color: rgba(255, 107, 107, 0.3);
-  color: #ffb8b8;
-  background: rgba(255, 107, 107, 0.12);
-}
-
 .etip {
   margin: 8px 0 0;
   font-size: 11px;

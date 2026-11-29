@@ -1,8 +1,9 @@
 /**
- * 把用户选的图片压成小方图，存 localStorage 才不会撑爆 5MB 配额。
- * 直接存原图 dataURL，一张手机照片就能到 3-5MB。
+ * 把用户选的图片压成小方图。
+ * asBlob=false → 返回 dataURL（存 localStorage 用）
+ * asBlob=true  → 返回 Blob（塞进 FormData 上传用）
  */
-export function compressImage(file, max = 256, quality = 0.86) {
+export function compressImage(file, max = 256, quality = 0.86, asBlob = false) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type?.startsWith('image/')) {
       reject(new Error('请选择图片文件'))
@@ -26,7 +27,15 @@ export function compressImage(file, max = 256, quality = 0.86) {
         ctx.drawImage(img, 0, 0, w, h)
 
         // 头像一律正方形裁切在显示层做（object-fit: cover），这里只压尺寸
-        resolve(canvas.toDataURL('image/jpeg', quality))
+        if (!asBlob) {
+          resolve(canvas.toDataURL('image/jpeg', quality))
+          return
+        }
+        canvas.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('图片压缩失败'))),
+          'image/jpeg',
+          quality
+        )
       }
       img.src = reader.result
     }

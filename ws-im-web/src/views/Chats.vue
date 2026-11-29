@@ -66,7 +66,8 @@ onMounted(async () => {
     if (!userStore.profile) await userStore.fetchMe()
     if (!chatStore.conversations.length) await chatStore.init()
   } catch (e) {
-    toast.error('加载失败，检查后端是否启动（或把 VITE_USE_MOCK 改成 true）')
+    // 后端目前只有 auth 模块，会话 / 好友接口还是 404，列表空着属正常
+    toast.warning('会话列表还没接通（后端未实现），当前只联调了登录注册')
   }
 })
 

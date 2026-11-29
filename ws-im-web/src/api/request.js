@@ -34,6 +34,10 @@ request.interceptors.response.use(
       localStorage.removeItem('im_user')
       if (location.pathname !== '/login') location.href = '/login'
       tip('error', '登录已失效，请重新登录')
+    } else if (status === 404) {
+      // 后端还没写的接口：控制台留个记号，不弹红字刷屏，联调时才看得清哪些是真错
+      const method = (err.config?.method || 'get').toUpperCase()
+      console.warn(`[接口未实现] ${method} ${err.config?.url}`)
     } else if (status === 429) {
       tip('warning', msg || '操作过于频繁，请稍后再试')
     } else {

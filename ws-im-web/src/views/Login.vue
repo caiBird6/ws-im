@@ -11,6 +11,11 @@ const userStore = useUserStore()
 const mode = ref('login')
 const loading = ref(false)
 
+/** 三个密码框各自的「睁眼」状态，互不影响 */
+const showLoginPwd = ref(false)
+const showRegPwd = ref(false)
+const showRegConfirm = ref(false)
+
 const loginForm = reactive({ account: 'caibird', password: '123456' })
 const regForm = reactive({ account: '', nickname: '', password: '', confirm: '' })
 
@@ -105,13 +110,28 @@ async function onRegister() {
 
           <label class="field">
             <span>密码</span>
-            <input
-              v-model="loginForm.password"
-              type="password"
-              placeholder="6-32 位"
-              autocomplete="current-password"
-              @keyup.enter="onLogin"
-            />
+            <div class="pwd">
+              <input
+                v-model="loginForm.password"
+                :type="showLoginPwd ? 'text' : 'password'"
+                placeholder="6-32 位"
+                autocomplete="current-password"
+                @keyup.enter="onLogin"
+              />
+              <button
+                type="button"
+                class="eye"
+                :title="showLoginPwd ? '隐藏密码' : '显示密码'"
+                :aria-label="showLoginPwd ? '隐藏密码' : '显示密码'"
+                @click="showLoginPwd = !showLoginPwd"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path v-if="!showLoginPwd" d="M3.5 3.5l17 17" />
+                </svg>
+              </button>
+            </div>
           </label>
 
           <button class="primary" :disabled="loading" @click="onLogin">
@@ -135,11 +155,52 @@ async function onRegister() {
           </label>
           <label class="field">
             <span>密码</span>
-            <input v-model="regForm.password" type="password" placeholder="6-32 位" />
+            <div class="pwd">
+              <input
+                v-model="regForm.password"
+                :type="showRegPwd ? 'text' : 'password'"
+                placeholder="6-32 位"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                class="eye"
+                :title="showRegPwd ? '隐藏密码' : '显示密码'"
+                :aria-label="showRegPwd ? '隐藏密码' : '显示密码'"
+                @click="showRegPwd = !showRegPwd"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path v-if="!showRegPwd" d="M3.5 3.5l17 17" />
+                </svg>
+              </button>
+            </div>
           </label>
           <label class="field">
             <span>确认密码</span>
-            <input v-model="regForm.confirm" type="password" placeholder="再输一次" @keyup.enter="onRegister" />
+            <div class="pwd">
+              <input
+                v-model="regForm.confirm"
+                :type="showRegConfirm ? 'text' : 'password'"
+                placeholder="再输一次"
+                autocomplete="new-password"
+                @keyup.enter="onRegister"
+              />
+              <button
+                type="button"
+                class="eye"
+                :title="showRegConfirm ? '隐藏密码' : '显示密码'"
+                :aria-label="showRegConfirm ? '隐藏密码' : '显示密码'"
+                @click="showRegConfirm = !showRegConfirm"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path v-if="!showRegConfirm" d="M3.5 3.5l17 17" />
+                </svg>
+              </button>
+            </div>
           </label>
 
           <button class="primary" :disabled="loading" @click="onRegister">
@@ -309,6 +370,43 @@ async function onRegister() {
   border-color: rgba(61, 220, 151, 0.45);
   background: rgba(255, 255, 255, 0.07);
   box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.1);
+}
+
+/* 密码框 + 右侧小眼睛 */
+.pwd {
+  position: relative;
+}
+
+.pwd input {
+  display: block;
+  padding-right: 44px;
+}
+
+.eye {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.16s, background 0.16s;
+}
+
+.eye:hover {
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.eye:active {
+  transform: translateY(-50%) scale(0.92);
 }
 
 .primary {
