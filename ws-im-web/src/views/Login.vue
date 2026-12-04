@@ -16,7 +16,7 @@ const showLoginPwd = ref(false)
 const showRegPwd = ref(false)
 const showRegConfirm = ref(false)
 
-const loginForm = reactive({ account: 'caibird', password: '123456' })
+const loginForm = reactive({ account: '', password: '' })
 const regForm = reactive({ account: '', nickname: '', password: '', confirm: '' })
 
 async function onLogin() {
