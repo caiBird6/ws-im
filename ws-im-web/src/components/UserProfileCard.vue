@@ -10,11 +10,19 @@ const props = defineProps({
   /** 聊天里点头像打开的，不需要「发消息」（本来就在聊） */
   hideChat: { type: Boolean, default: false },
   showRemove: { type: Boolean, default: true },
+  /** 搜索结果的资料卡：多一个「加好友」按钮 */
+  showAdd: { type: Boolean, default: false },
+  /** 已经发过申请了，按钮变「已申请」 */
+  pending: { type: Boolean, default: false },
+  /** 「新的朋友」里点开的：底部换成「拒绝 / 同意」 */
+  showAccept: { type: Boolean, default: false },
+  /** 这条申请正在处理 */
+  handling: { type: Boolean, default: false },
   /** 详情还在拉：地区/时间/签名先显示占位，别闪出「未填写」 */
   loading: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['chat', 'remove'])
+const emit = defineEmits(['chat', 'remove', 'add', 'accept', 'reject'])
 
 const online = computed(() => !!props.user?.online)
 const name = computed(() => props.user?.nickname || '未知用户')
@@ -35,11 +43,6 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
 
 <template>
   <div class="pcard" :class="{ dense }" v-if="user">
-    <!-- 头像的光晕：把头像放大模糊当背景，像玻璃后面透出来的颜色 -->
-    <div class="halo" aria-hidden="true">
-      <Avatar :name="name" :src="user.avatar || ''" :size="160" :radius="0.5" />
-    </div>
-
     <div class="body">
       <Avatar
         class="big"
@@ -55,7 +58,6 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
 
       <div class="meta">
         <span v-if="user.account" class="account">@{{ user.account }}</span>
-        <span v-if="user.userId" class="uid">ID {{ user.userId }}</span>
       </div>
 
       <div class="state" :class="{ on: online }">
@@ -74,25 +76,36 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
           <span class="k">地区</span>
           <span class="v" :class="{ dim: !region || loading }">{{ loading ? '加载中…' : region || '未填写' }}</span>
         </div>
-        <div class="info-row">
+        <div v-if="user.isFriend || loading" class="info-row">
           <span class="k">添加时间</span>
-          <span class="v" :class="{ dim: !friendSince || loading }">{{ loading ? '加载中…' : friendSince || '还不是好友' }}</span>
+          <span class="v" :class="{ dim: !friendSince || loading }">{{ loading ? '加载中…' : friendSince || '—' }}</span>
         </div>
       </div>
 
       <div class="actions">
-        <button v-if="!hideChat" class="btn primary" @click="emit('chat', user)">
-          <svg viewBox="0 0 24 24" width="15" height="15">
-            <path
-              d="M12 4.2c-4.4 0-8 3-8 6.8 0 2.1 1.1 4 2.9 5.2-.2 1-.7 1.9-1.5 2.7 1.5-.1 2.8-.6 3.7-1.3.9.2 1.9.4 2.9.4 4.4 0 8-3 8-6.8s-3.6-7-8-7z"
-              fill="currentColor"
-            />
-          </svg>
-          发消息
-        </button>
-        <button v-if="showRemove && user.isFriend" class="btn danger" @click="emit('remove', user)">
-          删除好友
-        </button>
+        <template v-if="showAccept">
+          <button class="btn danger" :disabled="handling" @click="emit('reject', user)">拒绝</button>
+          <button class="btn primary" :disabled="handling" @click="emit('accept', user)">
+            {{ handling ? '处理中…' : '同意' }}
+          </button>
+        </template>
+        <template v-else>
+          <button v-if="showAdd" class="btn primary" :disabled="pending" @click="emit('add', user)">
+            {{ pending ? '已申请' : '加好友' }}
+          </button>
+          <button v-if="!hideChat" class="btn primary" @click="emit('chat', user)">
+            <svg viewBox="0 0 24 24" width="15" height="15">
+              <path
+                d="M12 4.2c-4.4 0-8 3-8 6.8 0 2.1 1.1 4 2.9 5.2-.2 1-.7 1.9-1.5 2.7 1.5-.1 2.8-.6 3.7-1.3.9.2 1.9.4 2.9.4 4.4 0 8-3 8-6.8s-3.6-7-8-7z"
+                fill="currentColor"
+              />
+            </svg>
+            发消息
+          </button>
+          <button v-if="showRemove && user.isFriend" class="btn danger" @click="emit('remove', user)">
+            删除好友
+          </button>
+        </template>
       </div>
     </div>
   </div>
@@ -103,28 +116,12 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
   position: relative;
   width: 100%;
   max-width: 340px;
-  border-radius: 24px;
+  border-radius: 20px;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.14));
-  backdrop-filter: blur(30px) saturate(180%) brightness(1.2);
-  -webkit-backdrop-filter: blur(30px) saturate(180%) brightness(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow:
-    0 30px 70px -24px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-/* 顶部一圈彩色晕，让卡片不是死板的方块 */
-.halo {
-  position: absolute;
-  top: -46px;
-  left: 50%;
-  transform: translateX(-50%);
-  filter: blur(46px) saturate(150%);
-  opacity: 0.34;
-  z-index: -1;
-  pointer-events: none;
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 24px 56px -28px rgba(17, 24, 39, 0.12);
 }
 
 .body {
@@ -135,15 +132,15 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
 .big {
   margin: 0 auto;
   box-shadow:
-    0 14px 34px -12px rgba(0, 0, 0, 0.6),
-    0 0 0 1px rgba(255, 255, 255, 0.16),
-    0 0 0 5px rgba(255, 255, 255, 0.06);
-  border-radius: 30px;
+    0 14px 34px -12px rgba(17, 24, 39, 0.12),
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 0 0 5px rgba(0, 0, 0, 0.04);
+  border-radius: 24px;
 }
 
 .name {
   margin: 16px 0 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--text);
@@ -165,13 +162,6 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
   letter-spacing: 0.2px;
 }
 
-.uid {
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
 .state {
   display: inline-flex;
   align-items: center;
@@ -179,27 +169,26 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
   margin-top: 12px;
   padding: 3px 11px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.055);
+  border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .state.on {
-  color: #9df3cd;
-  background: rgba(52, 211, 156, 0.14);
-  border-color: rgba(52, 211, 156, 0.32);
+  color: var(--online);
+  background: rgba(79, 138, 99, 0.12);
+  border-color: rgba(79, 138, 99, 0.28);
 }
 
 .dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.11);
 }
 .state.on .dot {
-  background: var(--accent);
-  box-shadow: 0 0 6px rgba(61, 220, 151, 0.9);
+  background: var(--online);
 }
 
 .rel {
@@ -209,7 +198,7 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
 .sign {
   margin: 16px auto 0;
   max-width: 300px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--text-2);
   word-break: break-word;
@@ -223,9 +212,9 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
 .info {
   margin: 18px auto 0;
   max-width: 300px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.055);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   overflow: hidden;
   text-align: left;
 }
@@ -247,7 +236,7 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
   left: 14px;
   right: 0;
   height: 1px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(0, 0, 0, 0.055);
 }
 
 .info-row .k {
@@ -281,7 +270,7 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
   min-width: 0;
   height: 40px;
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
   border: 1px solid transparent;
@@ -296,24 +285,27 @@ const friendSince = computed(() => fmtSince(props.user?.friendSince))
   transform: scale(0.98);
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn:disabled:active {
+  transform: none;
+}
+
 .primary {
-  background: linear-gradient(145deg, #55e6ab, #22c58a);
-  color: #04231a;
-  font-weight: 600;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 10px 24px -10px rgba(61, 220, 151, 0.8);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 500;
 }
 .primary:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 14px 28px -10px rgba(61, 220, 151, 0.9);
+  background: #a8613f;
 }
 
 .danger {
   background: rgba(255, 107, 107, 0.16);
   border-color: rgba(255, 107, 107, 0.36);
-  color: #ffb8b8;
+  color: var(--danger);
 }
 .danger:hover {
   background: rgba(255, 107, 107, 0.24);

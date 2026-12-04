@@ -104,17 +104,11 @@ function go(t) {
   display: flex;
   gap: 4px;
   padding: 6px;
-  border-radius: 22px;
+  border-radius: 16px;
 
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(30px) saturate(190%);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 24px 50px -16px rgba(0, 0, 0, 0.7),
-    0 2px 6px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
 }
 
 .item {
@@ -128,7 +122,7 @@ function go(t) {
   border-radius: 16px;
   background: transparent;
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 14px;
   letter-spacing: 0.2px;
   cursor: pointer;
   transition: color 0.18s, background 0.18s, box-shadow 0.18s;
@@ -136,22 +130,15 @@ function go(t) {
 }
 
 .item:hover {
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.04);
 }
 
-/* 选中：一块凸起的玻璃胶囊 */
+/* 选中：抬一级表面 + 内描边 */
 .item.on {
-  color: #eafff6;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.19),
-    rgba(255, 255, 255, 0.085)
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line-2);
 }
 
 .item.on .icon {
@@ -177,9 +164,9 @@ function go(t) {
   height: 15px;
   padding: 0 4px;
   border-radius: 8px;
-  background: linear-gradient(180deg, #ff7b7b, #f04a4a);
+  background: #b85c3f;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   line-height: 15px;
   text-align: center;
@@ -191,7 +178,7 @@ function go(t) {
   .item {
     padding: 0 12px;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 </style>

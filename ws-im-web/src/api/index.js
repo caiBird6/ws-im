@@ -30,6 +30,12 @@ export function updateMe(payload) {
   return request.put('/users/me', payload)
 }
 
+/** 修改密码（旧密码 + 新密码）。成功后旧 token 就作废了 */
+export function updatePassword(payload) {
+  if (USE_MOCK) return Promise.resolve({ code: 0, data: null })
+  return request.put('/users/me/password', payload)
+}
+
 /* ---------------- 好友 ---------------- */
 export function searchUsers(keyword) {
   if (USE_MOCK) return mock.searchUsers(keyword)
@@ -111,7 +117,27 @@ export function uploadAvatar(file, userId) {
   fd.append('file', file, 'avatar.jpg')
   fd.append('userId', userId)
   // Content-Type 千万别手动写，axios 会自动补上带 boundary 的那个
-  return request.post('/user/avatar', fd)
+  return request.post('/files/avatar', fd)
+}
+
+/** 通用上传：图片、语音都走这里，返回 OSS 上的 URL */
+export function uploadFile(file, filename) {
+  const fd = new FormData()
+  fd.append('file', file, filename || file.name)
+  return request.post('/files', fd)
+}
+
+/* ---------------- 我的表情 ---------------- */
+export function listStickers() {
+  return request.get('/stickers')
+}
+
+export function addSticker(url) {
+  return request.post('/stickers', { url })
+}
+
+export function removeSticker(id) {
+  return request.delete(`/stickers/${id}`)
 }
 
 export { mock }

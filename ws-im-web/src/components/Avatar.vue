@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 /**
  * 头像：有 src 就显示图片，没有就用昵称首字 + 稳定渐变生成。
@@ -15,16 +15,17 @@ const props = defineProps({
   radius: { type: Number, default: 0.3 }
 })
 
+/** 字母头像的底色：低饱和大地色，跟暖纸界面同一套调子 */
 const GRADIENTS = [
-  ['#8794e8', '#4f5cc4'],
-  ['#54c8bf', '#1f9a90'],
-  ['#e0b264', '#bc8828'],
-  ['#a68ce0', '#7458c4'],
-  ['#68b3dd', '#2f7fb8'],
-  ['#e090b4', '#b85b8c'],
-  ['#e09a68', '#bd6d2f'],
-  ['#9dc85c', '#6d9c2a'],
-  ['#7fc4e8', '#3d84bc']
+  ['#b58f74', '#9a7055'],
+  ['#a89a84', '#8a7a62'],
+  ['#9d958c', '#7f756a'],
+  ['#b39890', '#946f66'],
+  ['#9aa392', '#7a836f'],
+  ['#a9a094', '#8a8070'],
+  ['#b59c8a', '#957761'],
+  ['#8f9a9c', '#6f7a7c'],
+  ['#a29299', '#82707a']
 ]
 
 const colorPair = computed(() => {
@@ -36,14 +37,27 @@ const colorPair = computed(() => {
 
 const initial = computed(() => String(props.name || '?').slice(0, 1))
 
+/**
+ * 图片加载失败时（链接过期 / OSS 403 / 断网）退回首字母，
+ * 否则浏览器会画一个破图图标，比没头像还难看。
+ */
+const broken = ref(false)
+watch(
+  () => props.src,
+  () => {
+    broken.value = false
+  }
+)
+const showImg = computed(() => !!props.src && !broken.value)
+
 const style = computed(() => {
   const s = props.size
   return {
     width: s + 'px',
     height: s + 'px',
-    background: props.src
-      ? 'rgba(255, 255, 255, 0.08)'
-      : `linear-gradient(145deg, ${colorPair.value[0]}, ${colorPair.value[1]})`,
+    background: showImg.value
+      ? 'rgba(0, 0, 0, 0.055)'
+      : colorPair.value[0],
     fontSize: Math.round(s * 0.4) + 'px',
     borderRadius: Math.round(s * props.radius) + 'px'
   }
@@ -52,7 +66,7 @@ const style = computed(() => {
 
 <template>
   <div class="avatar" :style="style">
-    <img v-if="src" :src="src" alt="" class="photo" />
+    <img v-if="showImg" :src="src" alt="" class="photo" @error="broken = true" />
     <template v-else>{{ initial }}</template>
     <i v-if="showOnline" class="online" :class="{ on: online }"></i>
   </div>
@@ -61,7 +75,7 @@ const style = computed(() => {
 <style scoped>
 .avatar {
   position: relative;
-  color: rgba(255, 255, 255, 0.96);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -73,7 +87,7 @@ const style = computed(() => {
   overflow: hidden;
   /* 内高光 + 底部阴影，做出「玻璃珠」的立体感 */
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 1px 0 rgba(0, 0, 0, 0.11),
     inset 0 -2px 6px rgba(0, 0, 0, 0.16),
     0 4px 12px -4px rgba(0, 0, 0, 0.5);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
@@ -90,16 +104,17 @@ const style = computed(() => {
   position: absolute;
   right: -2px;
   bottom: -2px;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.28);
-  border: 2px solid #0a0e16;
+  background: #c6c0b4;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
   transition: background 0.2s, box-shadow 0.2s;
 }
 
 .online.on {
-  background: var(--accent);
-  box-shadow: 0 0 8px rgba(52, 211, 156, 0.7);
+  background: var(--online);
+  box-shadow: 0 0 0 2px rgba(79, 138, 99, 0.22), 0 0 6px rgba(79, 138, 99, 0.55);
 }
 </style>

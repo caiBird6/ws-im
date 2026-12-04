@@ -1,0 +1,82 @@
+# WS-IM 一键部署编排
+# 用法：在 deploy 目录下执行  docker compose up -d --build
+# 密码等敏感信息请先改 deploy/.env
+
+services:
+  # ---------- 数据库 ----------
+  mysql:
+    image: mysql:8.0
+    container_name: wsim-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-123456}
+      MYSQL_DATABASE: ws_im
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # 首次启动自动建表
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_PASSWORD:-123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------- 缓存 ----------
+  redis:
+    image: redis:7-alpine
+    container_name: wsim-redis
+    restart: always
+    command: redis-server --requirepass ${REDIS_PASSWORD:-123456}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+
+  # ---------- 后端 ----------
+  server:
+    build: ../ws-im-server
+    container_name: wsim-server
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: ws_im
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-123456}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
+      REDIS_DB: 1
+      OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID:-}
+      OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET:-}
+      OSS_ENDPOINT: ${OSS_ENDPOINT:-oss-cn-beijing.aliyuncs.com}
+      OSS_BUCKET: ${OSS_BUCKET:-wsim}
+      JWT_SECRET: ${JWT_SECRET:-ws-im-secret-key-must-be-at-least-32-chars-2026}
+      TZ: Asia/Shanghai
+    expose:
+      - "8081"
+
+  # ---------- 前端 ----------
+  web:
+    build: ../ws-im-web
+    container_name: wsim-web
+    restart: always
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+
+volumes:
+  mysql_data:
+  redis_data:

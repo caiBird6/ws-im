@@ -1,64 +1,84 @@
 package com.caibird.im.controller;
 
-import com.caibird.im.common.exception.BizException;
-import com.caibird.im.common.ErrorCode;
 import com.caibird.im.common.Result;
-import com.caibird.im.mapper.UserMapper;
-import com.caibird.im.pojo.entity.User;
-import com.caibird.im.util.AliOssUtil;
+import com.caibird.im.common.context.BaseContext;
+import com.caibird.im.pojo.dto.PasswordDTO;
+import com.caibird.im.pojo.dto.UserDTO;
+import com.caibird.im.pojo.dto.UserSearchDTO;
+import com.caibird.im.pojo.vo.UserSearchVO;
+import com.caibird.im.pojo.vo.UserVO;
+import com.caibird.im.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.*;
 
-import java.io.IOException;
-import java.util.UUID;
+import java.util.List;
 
-@RestController
 @Slf4j
-@RequestMapping("/user")
+@RestController
 @RequiredArgsConstructor
+@RequestMapping("/users")
 public class UserController {
 
-    private final AliOssUtil aliOssUtil;
-    private final UserMapper userMapper;
+    private final UserService userService;
+
     /**
-     * 文件上传
-     * @param file
-     * @param userId
+     * 当前用户
      * @return
      */
-    @PostMapping("/avatar")
-    public Result<String> uploadAvatar(@RequestParam("file") MultipartFile file,
-                                       @RequestParam("userId") Long userId) {
-        log.info("用户:{} 开始上传文件...",userId);
-        if (file == null || file.isEmpty()){
-            throw new BizException(ErrorCode.FILE_EMPTY);
-        }
-        byte[] bytes;
-        try {
-            bytes = file.getBytes();
-        } catch (IOException e) {
-            log.error("读取上传文件失败", e);
-            throw new BizException(ErrorCode.FILE_READ_FAILED);
-        }
-        //原始文件名
-        String original = file.getOriginalFilename();
-        //文件类型
-        String ext = original.substring(original.lastIndexOf("."));
-        //拼接文件名
-        String objectName = UUID.randomUUID() + ext;
-        String url = aliOssUtil.upload(bytes, objectName);
-        //将url写回数据库
-        User user = User.builder()
-                .id(userId)
-                .avatar(url)
-                .build();
-        userMapper.updateById(user);
-        return Result.success(url);
+    @GetMapping("/me")
+    public Result<UserVO> user(){
+        UserVO vo = userService.user();
+        log.info("当前用户,vo: {}",vo);
+        return Result.success(vo);
     }
-}
 
+    /**
+     * 修改资料
+     * @return
+     */
+    @PutMapping("/me")
+    public Result<UserVO> update(@RequestBody UserDTO userDTO){
+        log.info("修改资料: {}",userDTO);
+        UserVO vo = userService.update(userDTO);
+        return Result.success(vo);
+    }
+
+    /**
+     * 修改密码
+     * @param passwordDTO
+     * @return
+     */
+    @PutMapping("/me/password")
+    public Result updatePassword(@RequestBody PasswordDTO passwordDTO){
+        Long userId = BaseContext.getCurrentId();
+        log.info("用户:{} 修改密码",userId);
+        userService.updatePassword(passwordDTO);
+        return Result.success();
+    }
+
+    /**
+     * 搜索用户
+     * @param userSearchDTO
+     * @return
+     */
+    @GetMapping
+    public Result<List<UserSearchVO>> searchUsers(UserSearchDTO userSearchDTO){
+        log.info("搜索用户: {}",userSearchDTO);
+        List<UserSearchVO> users = userService.searchUsers(userSearchDTO);
+        return Result.success(users);
+    }
+
+    /**
+     * 资料卡展示
+     * @param id
+     * @return
+     */
+    @GetMapping("/{id}")
+    public Result<UserVO> detail(@PathVariable Long id) {
+        UserVO vo = userService.detail(id);
+        log.info("资料卡展示,vo: {}",vo);
+        return Result.success(vo);
+    }
+
+}

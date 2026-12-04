@@ -1,7 +1,9 @@
 /* ============================================================
-   液态玻璃（Liquid Glass）基础层
-   - 背景：深色底 + 缓慢漂移的彩色光斑 + 噪点
-   - 玻璃：半透明白 + backdrop-filter 模糊 + 内侧高光边
+   暗色 · 石墨 + 一条细线
+   - 底：纯色，无光斑、无噪点
+   - 面：三级表面色阶（底 < 面板 < 抬起）
+   - 线：白色 7% / 12% 的发丝线
+   - 深度靠表面差和细线，不靠阴影和模糊
    ============================================================ */
 
 * {
@@ -16,36 +18,54 @@ body,
 }
 
 :root {
-  --bg: #141b2a;
-  --text: rgba(255, 255, 255, 0.97);
-  --text-2: rgba(255, 255, 255, 0.8);
-  --text-3: rgba(255, 255, 255, 0.62);
+  /* 表面：暖纸调，米白压着旧纸底 */
+  --bg: #d9d2c4;
+  --surface: #fbf9f5;
+  --surface-2: #f4f1ea;
+  --surface-3: #e6e1d6;
 
-  --glass: rgba(255, 255, 255, 0.13);
-  --glass-2: rgba(255, 255, 255, 0.18);
-  --glass-3: rgba(255, 255, 255, 0.24);
-  --stroke: rgba(255, 255, 255, 0.2);
-  --stroke-2: rgba(255, 255, 255, 0.3);
+  /* 细线：暖黑，不用纯黑 */
+  --line: rgba(58, 48, 38, 0.1);
+  --line-2: rgba(58, 48, 38, 0.16);
 
-  --accent: #34d39c;
-  --accent-deep: #10b981;
-  --danger: #ff6b6b;
+  /* 三级文字：深炭，不是纯黑 */
+  --text: #26221c;
+  --text-2: #5f574c;
+  --text-3: #968c7e;
 
-  /* Element Plus 跟着变暗 */
-  --el-color-primary: #34d39c;
-  --el-color-primary-light-3: #66dfb4;
-  --el-color-primary-light-5: #93e9c9;
-  --el-color-primary-light-7: #c0f2de;
-  --el-color-primary-light-8: #d6f7e9;
-  --el-color-primary-light-9: #ebfbf5;
-  --el-color-primary-dark-2: #27b585;
-  --el-border-radius-base: 10px;
+  /* 强调：赤陶，少见但压得住 */
+  --accent: #9a5539;
+  --accent-deep: #7d432c;
+  --accent-dim: rgba(154, 85, 57, 0.1);
+  --danger: #b0463f;
+  --online: #4f8a63;
+
+  /* 浅色界面的窗口感，靠投影不靠色差 */
+  --shadow-panel: 0 1px 2px rgba(58, 48, 38, 0.06), 0 14px 36px -16px rgba(58, 48, 38, 0.16);
+  --shadow-float: 0 2px 4px rgba(58, 48, 38, 0.05), 0 18px 44px -18px rgba(58, 48, 38, 0.2);
+
+  /* 旧变量名兼容，指向新色阶 */
+  --glass: var(--surface);
+  --glass-2: var(--surface-2);
+  --glass-3: var(--surface-3);
+  --stroke: var(--line);
+  --stroke-2: var(--line-2);
+
+  /* Element Plus */
+  --el-color-primary: #9a5539;
+  --el-color-primary-light-3: #b3705a;
+  --el-color-primary-light-5: #c68f7c;
+  --el-color-primary-light-7: #d9ae9f;
+  --el-color-primary-light-8: #e3c0b4;
+  --el-color-primary-light-9: #ecd3c9;
+  --el-color-primary-dark-2: #7d432c;
+  --el-border-radius-base: 8px;
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  background: #141b2a;
+  background: var(--bg);
   color: var(--text);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
@@ -53,47 +73,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- 背景光斑：冷暖对比 + 足够亮度，玻璃才有东西可折射 ---------- */
-body::before {
-  content: '';
-  position: fixed;
-  inset: -20%;
-  z-index: 0;
-  background:
-    radial-gradient(48% 52% at 10% 8%, rgba(110, 140, 255, 0.62), transparent 66%),
-    radial-gradient(42% 46% at 90% 12%, rgba(200, 150, 255, 0.5), transparent 68%),
-    radial-gradient(52% 56% at 82% 88%, rgba(45, 210, 190, 0.55), transparent 68%),
-    radial-gradient(40% 44% at 16% 90%, rgba(255, 160, 200, 0.4), transparent 66%),
-    radial-gradient(60% 60% at 50% 50%, rgba(90, 130, 220, 0.25), transparent 72%),
-    linear-gradient(158deg, #1b2436 0%, #141b2a 52%, #16202e 100%);
-  filter: blur(20px);
-  animation: drift 34s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes drift {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(1.5%, -2.5%, 0) scale(1.07);
-  }
-}
-
-/* ---------- 噪点：压掉渐变的塑料感 ---------- */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 #app {
   position: relative;
-  z-index: 1;
   height: 100%;
 }
 
@@ -106,17 +87,10 @@ textarea {
   font-family: inherit;
 }
 
-/* ---------- 玻璃材质工具类 ---------- */
+/* ---------- 面板：一块实心表面 + 一条细线 ---------- */
 .glass {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(28px) saturate(200%) brightness(1.25);
-  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.25);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    0 34px 80px -28px rgba(0, 0, 0, 0.7),
-    0 2px 6px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 /* ---------- 滚动条 ---------- */
@@ -125,53 +99,44 @@ textarea {
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.06);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.11);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
 /* ============================================================
-   Element Plus 的提示 / 确认框做成暗色玻璃
+   Element Plus 的提示 / 确认框：实色，无模糊
    ============================================================ */
 /* 提示条放在 Dock 上方，不遮标题也不遮内容 */
 .el-message {
   top: auto !important;
   bottom: 108px !important;
-  background: rgba(44, 56, 78, 0.86) !important;
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  box-shadow:
-    0 18px 40px -14px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-  border-radius: 12px !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line-2) !important;
+  box-shadow: 0 12px 32px -18px rgba(17, 24, 39, 0.12) !important;
+  border-radius: 10px !important;
   min-width: 0;
   max-width: 80vw;
 }
 
 .el-message .el-message__content {
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: var(--text) !important;
 }
 
 .el-overlay {
-  background: rgba(4, 7, 14, 0.55) !important;
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.5) !important;
 }
 
 .el-message-box {
-  background: rgba(44, 56, 78, 0.92) !important;
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  border-radius: 20px !important;
-  box-shadow:
-    0 40px 80px -20px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line-2) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 24px 60px -24px rgba(17, 24, 39, 0.12) !important;
   padding: 22px !important;
   width: 380px !important;
   max-width: calc(100vw - 48px) !important;
@@ -179,8 +144,8 @@ textarea {
 
 .el-message-box__title {
   color: var(--text) !important;
-  font-size: 17px !important;
-  font-weight: 600;
+  font-size: 16px !important;
+  font-weight: 500;
 }
 
 .el-message-box__message {
@@ -198,20 +163,21 @@ textarea {
 }
 
 .el-message-box__btns .el-button {
-  border-radius: 10px;
+  border-radius: 8px;
   height: 34px;
 }
 
 .el-message-box__btns .el-button--default {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: transparent !important;
+  border-color: var(--line-2) !important;
   color: var(--text-2) !important;
 }
 
 .el-message-box__btns .el-button--primary {
   border-color: transparent !important;
-  color: #04231a !important;
-  font-weight: 600;
-  background: linear-gradient(135deg, #4ee0a4, #22c58a) !important;
-  box-shadow: 0 6px 16px -6px rgba(61, 220, 151, 0.6);
+  color: #fff !important;
+  font-weight: 500;
+  background: var(--accent) !important;
+  box-shadow: none;
+  border-radius: 8px;
 }

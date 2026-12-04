@@ -6,6 +6,7 @@ import {
   logout as apiLogout,
   register as apiRegister,
   updateMe,
+  updatePassword as apiUpdatePassword,
   uploadAvatar as apiUploadAvatar
 } from '@/api'
 
@@ -100,6 +101,19 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('im_user')
   }
 
+  /**
+   * 修改密码。改完 Redis 里的票就没了，旧 token 打接口全是 401，
+   * 所以这里直接把本地登录态清掉，页面跳回登录页重新登。
+   */
+  async function changePassword(payload) {
+    const res = await apiUpdatePassword(payload)
+    if (res.code !== 0) throw new Error(res.message || '修改密码失败')
+    token.value = ''
+    profile.value = null
+    localStorage.removeItem('im_token')
+    localStorage.removeItem('im_user')
+  }
+
   return {
     token,
     profile,
@@ -109,6 +123,7 @@ export const useUserStore = defineStore('user', () => {
     fetchMe,
     logout,
     uploadAvatar,
-    updateProfile
+    updateProfile,
+    changePassword
   }
 })

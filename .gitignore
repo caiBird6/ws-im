@@ -38,3 +38,20 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 application-local.yml
+
+# ---------- 个人文档与简历（不进公开仓库） ----------
+简历/
+简历*/
+*.简历.md
+WS-IM项目简历.md
+WebSocket核心笔记.md
+*.md.简历
+
+# ---------- 压测与临时脚本 ----------
+bench/
+ws-im-web/*.mjs
+ws-im-web/shot-*.mjs
+ws-im-web/check-*.mjs
+
+# ---------- Qt 客户端（半成品，暂不提交） ----------
+qt-client/

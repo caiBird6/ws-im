@@ -1,5 +1,6 @@
 package com.caibird.im.common;
 
+import com.caibird.im.common.enums.ErrorCode;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 

@@ -51,8 +51,7 @@ function pick(a) {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(4, 7, 14, 0.42);
-  backdrop-filter: blur(2px);
+  background: rgba(15, 20, 28, 0.32);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -62,17 +61,15 @@ function pick(a) {
 
 .panel {
   width: 280px;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   animation: rise 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 
-  background: rgba(48, 60, 84, 0.88);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.11);
   box-shadow:
-    0 30px 60px -18px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    0 30px 60px -18px rgba(17, 24, 39, 0.12),
+    inset 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 @keyframes rise {
@@ -91,7 +88,7 @@ function pick(a) {
   font-size: 12px;
   color: var(--text-3);
   text-align: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
   line-height: 1.5;
   word-break: break-all;
 }
@@ -101,7 +98,7 @@ function pick(a) {
   width: 100%;
   height: 46px;
   border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
   background: transparent;
   font-size: 14px;
   color: var(--text);
@@ -115,15 +112,15 @@ function pick(a) {
 }
 
 .item:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .item:active {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(0, 0, 0, 0.055);
 }
 
 .item.danger {
-  color: #ff7d7d;
+  color: var(--danger);
 }
 
 /* 有 hint 的项（比如超时撤不回）整体压暗一档 */
@@ -134,7 +131,7 @@ function pick(a) {
 .hint {
   margin-left: 7px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--text-2);
 }
 
 .item.cancel {

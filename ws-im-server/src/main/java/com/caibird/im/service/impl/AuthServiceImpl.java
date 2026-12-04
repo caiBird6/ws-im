@@ -3,7 +3,7 @@ package com.caibird.im.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.caibird.im.common.context.BaseContext;
 import com.caibird.im.common.exception.BizException;
-import com.caibird.im.common.ErrorCode;
+import com.caibird.im.common.enums.ErrorCode;
 import com.caibird.im.mapper.UserMapper;
 import com.caibird.im.pojo.dto.LoginDTO;
 import com.caibird.im.pojo.dto.RegisterDTO;
@@ -55,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     /**
-     * 用户注册
+     * 用户登录
      * @param loginDTO
      * @return
      */

@@ -1,6 +1,6 @@
 package com.caibird.im.common.exception;
 
-import com.caibird.im.common.ErrorCode;
+import com.caibird.im.common.enums.ErrorCode;
 
 /**
  * 业务异常。Service 层发现业务规则不满足时直接抛出，由 GlobalExceptionHandler 统一转成 Result。

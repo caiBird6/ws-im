@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import dayjs from 'dayjs'
 import { deleteFriend, getUserProfile } from '@/api'
 import { useChatStore } from '@/stores/chat'
 import { useUserStore } from '@/stores/user'
@@ -39,6 +40,22 @@ const selected = computed(() => {
 
 const pendingCount = computed(() => chatStore.requests.length)
 
+/** 把「最后活跃时间」转成「刚刚 / X分钟前 / X小时前 / 昨天」这种相对说法 */
+function lastActiveText(f) {
+  if (f.online) return '在线'
+  if (!f.lastActiveAt) return '离线'
+  const d = dayjs(f.lastActiveAt)
+  if (!d.isValid()) return '离线'
+  const diffMin = dayjs().diff(d, 'minute')
+  if (diffMin < 1) return '刚刚活跃'
+  if (diffMin < 60) return `${diffMin}分钟前活跃`
+  const diffHour = dayjs().diff(d, 'hour')
+  if (diffHour < 24) return `${diffHour}小时前活跃`
+  const diffDay = dayjs().diff(d, 'day')
+  if (diffDay < 7) return `${diffDay}天前活跃`
+  return d.format('M月D日活跃')
+}
+
 async function pick(f) {
   selectedId.value = f.userId
   detail.value = null
@@ -51,6 +68,13 @@ async function pick(f) {
   } catch (e) {
     /* 详情拉不到就只用列表里的字段，不影响看资料 */
   }
+}
+
+/** 窄屏时资料卡是浮层：点遮罩或右上角 × 关掉（宽屏右栏常驻，不用关） */
+function closeCard() {
+  if (window.innerWidth > 900) return
+  selectedId.value = null
+  detail.value = null
 }
 
 async function openChat(f) {
@@ -138,7 +162,7 @@ onMounted(async () => {
           <Avatar :name="f.nickname" :src="f.avatar || ''" :size="40" :online="!!f.online" show-online />
           <span class="f-meta">
             <span class="f-name">{{ f.nickname }}</span>
-            <span class="f-sub">{{ f.online ? '在线' : '离线' }}</span>
+            <span class="f-sub" :class="f.online ? 'is-online' : 'is-offline'">{{ lastActiveText(f) }}</span>
           </span>
         </button>
 
@@ -149,7 +173,13 @@ onMounted(async () => {
     </aside>
 
     <!-- ========== 右：资料 ========== -->
-    <section class="detail-panel glass">
+    <section class="detail-panel glass" :class="{ open: !!selected }" @click.self="closeCard">
+      <button v-if="selected" class="card-close" title="关闭" @click="closeCard">
+        <svg viewBox="0 0 24 24" width="16" height="16">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" />
+        </svg>
+      </button>
+
       <UserProfileCard
         v-if="selected"
         :user="selected"
@@ -182,22 +212,23 @@ onMounted(async () => {
 
 .list-panel,
 .detail-panel {
-  border-radius: 24px;
+  border-radius: 16px;
   min-height: 0;
   overflow: hidden;
+  box-shadow: var(--shadow-panel);
 }
 
 .list-panel {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.21), rgba(255, 255, 255, 0.12));
+  background: var(--surface);
 }
 
 .detail-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07));
+  background: var(--surface);
 }
 
 /* ---------- 头 ---------- */
@@ -211,7 +242,7 @@ onMounted(async () => {
 
 .head h1 {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--text);
@@ -220,9 +251,9 @@ onMounted(async () => {
 .round {
   width: 30px;
   height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.04);
   color: var(--text-2);
   display: flex;
   align-items: center;
@@ -231,7 +262,7 @@ onMounted(async () => {
   transition: all 0.16s;
 }
 .round:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.08);
   color: var(--text);
 }
 
@@ -243,13 +274,13 @@ onMounted(async () => {
   height: 34px;
   margin: 0 14px 10px;
   padding: 0 11px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   color: var(--text-3);
 }
 .search:focus-within {
-  border-color: rgba(61, 220, 151, 0.35);
+  border-color: rgba(154, 85, 57, 0.35);
 }
 
 .search input {
@@ -280,35 +311,35 @@ onMounted(async () => {
   gap: 11px;
   padding: 9px 10px;
   margin-bottom: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.03);
   cursor: pointer;
   text-align: left;
   transition: background 0.16s;
 }
 .entry:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.055);
 }
 
 .icon-box {
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--text-2);
+  background: var(--surface-3);
   flex: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .icon-box.amber {
-  background: linear-gradient(145deg, #fbbf5c, #e0901d);
+  background: var(--surface-3);
 }
 
 .entry-name {
   flex: 1;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text);
 }
 
@@ -316,10 +347,10 @@ onMounted(async () => {
   min-width: 17px;
   height: 17px;
   padding: 0 5px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #ff7b7b, #ef4444);
+  border-radius: 10px;
+  background: #b85c3f;
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 17px;
   text-align: center;
   box-shadow: 0 3px 8px -3px rgba(239, 68, 68, 0.8);
@@ -339,6 +370,7 @@ onMounted(async () => {
 }
 
 .friend {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
@@ -346,7 +378,7 @@ onMounted(async () => {
   padding: 8px 10px;
   margin-bottom: 2px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -354,13 +386,13 @@ onMounted(async () => {
 }
 
 .friend:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .friend.on {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06));
-  border-color: rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: var(--surface-3);
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.11);
 }
 
 .f-meta {
@@ -372,7 +404,7 @@ onMounted(async () => {
 }
 
 .f-name {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -380,14 +412,23 @@ onMounted(async () => {
 }
 
 .f-sub {
-  font-size: 11.5px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.f-sub.is-online {
+  color: var(--online);
+  font-weight: 600;
+}
+
+.f-sub.is-offline {
   color: var(--text-3);
 }
 
 .empty {
   padding: 50px 16px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
 }
 
@@ -402,14 +443,14 @@ onMounted(async () => {
   width: 74px;
   height: 74px;
   margin: 0 auto 18px;
-  border-radius: 24px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: var(--text-3);
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.055);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 .placeholder p {
@@ -417,13 +458,64 @@ onMounted(async () => {
   font-size: 13px;
 }
 
-/* ---------- 窄屏 ---------- */
+/* ---------- 窄屏：右栏改成浮层 ---------- */
+.card-close {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .contacts {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* 不再并排，资料卡盖在列表之上 */
   .detail-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    align-items: flex-start;
+    padding: 60px 16px 24px;
+    border: 0;
+    border-radius: 0;
+    overflow-y: auto;
+    background: rgba(15, 20, 28, 0.32);
+    box-shadow: none;
+  }
+
+  /* 没选人就不显示，别挡住列表 */
+  .detail-panel:not(.open) {
     display: none;
   }
+
+  .card-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .card-close:hover {
+    background: rgba(0, 0, 0, 0.11);
+  }
+}
+
+/* 列表分隔线 */
+.friend + .friend::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 61px;
+  right: 10px;
+  height: 1px;
+  background: var(--line);
 }
 </style>

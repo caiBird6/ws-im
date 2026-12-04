@@ -18,7 +18,6 @@ const uploading = ref(false)
 
 const name = computed(() => userStore.profile?.nickname || '未登录')
 const account = computed(() => userStore.profile?.account || '-')
-const userId = computed(() => userStore.profile?.userId ?? '-')
 const myRegion = computed(() => userStore.profile?.region || '')
 const mySign = computed(() => userStore.profile?.signature || '')
 const myAvatar = computed(() => userStore.profile?.avatar || '')
@@ -131,6 +130,76 @@ async function saveProfile() {
   }
 }
 
+/* ---------- 修改密码 ---------- */
+
+const pwd = reactive({
+  open: false,
+  saving: false,
+  oldPassword: '',
+  newPassword: '',
+  confirm: ''
+})
+
+/** 三个密码框各自的「睁眼」状态，互不影响 */
+const showOldPwd = ref(false)
+const showNewPwd = ref(false)
+const showConfirmPwd = ref(false)
+
+function openPwd() {
+  pwd.oldPassword = ''
+  pwd.newPassword = ''
+  pwd.confirm = ''
+  showOldPwd.value = false
+  showNewPwd.value = false
+  showConfirmPwd.value = false
+  pwd.open = true
+}
+
+function closePwd() {
+  if (pwd.saving) return
+  pwd.open = false
+}
+
+async function savePwd() {
+  if (!pwd.oldPassword) {
+    toast.warning('请输入原密码')
+    return
+  }
+  if (pwd.newPassword.length < 6 || pwd.newPassword.length > 32) {
+    toast.warning('新密码要 6-32 位')
+    return
+  }
+  if (pwd.newPassword === pwd.oldPassword) {
+    toast.warning('新密码不能和原密码一样')
+    return
+  }
+  if (pwd.newPassword !== pwd.confirm) {
+    toast.warning('两次输入的新密码不一致')
+    return
+  }
+
+  pwd.saving = true
+  try {
+    await userStore.changePassword({
+      oldPassword: pwd.oldPassword,
+      newPassword: pwd.newPassword
+    })
+    pwd.open = false
+    toast.success('密码已修改，请重新登录')
+    chatStore.reset()
+    router.replace('/login')
+  } catch (e) {
+    // 拦截器弹过提示的（_handled）这里不重复弹；
+    // 剩下的是 404 静默、代码报错这类，必须露出来，不然点了跟没点一样
+    console.error('[修改密码] 失败', e)
+    if (!e?._handled) {
+      toast.error(e?.response?.status === 404 ? '后端没这个接口，重启后端试试' : '修改失败，按 F12 看 Console 里的红字')
+    }
+  } finally {
+    pwd.saving = false
+  }
+}
+
 async function onLogout() {
   try {
     await confirm('退出后需要重新登录，会话记录会保留在服务器。', '退出登录', {
@@ -190,7 +259,7 @@ onMounted(async () => {
           </button>
 
           <div class="p-name">{{ name }}</div>
-          <div class="p-sub">@{{ account }} · ID {{ userId }}</div>
+          <div class="p-sub">@{{ account }}</div>
 
           <p class="p-sign" :class="{ muted: !mySign }">
             {{ mySign || '还没有个性签名' }}
@@ -235,6 +304,18 @@ onMounted(async () => {
             <span class="label">好友</span>
             <span class="value">{{ chatStore.friends.length }} 人</span>
           </div>
+        </div>
+
+        <!-- 账号安全 -->
+        <div class="group">
+          <button class="row row-btn" @click="openPwd">
+            <span class="label">修改密码</span>
+            <span class="value">
+              <svg class="chev" viewBox="0 0 24 24" width="14" height="14">
+                <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
         </div>
 
         <!-- 关于 -->
@@ -317,6 +398,111 @@ onMounted(async () => {
         </div>
       </transition>
     </Teleport>
+
+    <!-- 修改密码：同样挂到 body -->
+    <Teleport to="body">
+      <transition name="pf">
+        <div v-if="pwd.open" class="emask" @click.self="closePwd">
+          <div class="epanel">
+            <header class="ehead">
+              <h3>修改密码</h3>
+              <button class="eclose" title="关闭" @click="closePwd">
+                <svg viewBox="0 0 24 24" width="15" height="15">
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                </svg>
+              </button>
+            </header>
+
+            <div class="ebody">
+              <label class="efield">
+                <span class="ek">原密码</span>
+                <div class="pwd-wrap">
+                  <input
+                    v-model="pwd.oldPassword"
+                    :type="showOldPwd ? 'text' : 'password'"
+                    placeholder="当前登录用的密码"
+                    autocomplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    class="eye"
+                    :title="showOldPwd ? '隐藏密码' : '显示密码'"
+                    :aria-label="showOldPwd ? '隐藏密码' : '显示密码'"
+                    @click="showOldPwd = !showOldPwd"
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path v-if="!showOldPwd" d="M3.5 3.5l17 17" />
+                    </svg>
+                  </button>
+                </div>
+              </label>
+
+              <label class="efield">
+                <span class="ek">新密码</span>
+                <div class="pwd-wrap">
+                  <input
+                    v-model="pwd.newPassword"
+                    :type="showNewPwd ? 'text' : 'password'"
+                    placeholder="6-32 位"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="eye"
+                    :title="showNewPwd ? '隐藏密码' : '显示密码'"
+                    :aria-label="showNewPwd ? '隐藏密码' : '显示密码'"
+                    @click="showNewPwd = !showNewPwd"
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path v-if="!showNewPwd" d="M3.5 3.5l17 17" />
+                    </svg>
+                  </button>
+                </div>
+              </label>
+
+              <label class="efield">
+                <span class="ek">确认新密码</span>
+                <div class="pwd-wrap">
+                  <input
+                    v-model="pwd.confirm"
+                    :type="showConfirmPwd ? 'text' : 'password'"
+                    placeholder="再输一次"
+                    autocomplete="new-password"
+                    @keyup.enter="savePwd"
+                  />
+                  <button
+                    type="button"
+                    class="eye"
+                    :title="showConfirmPwd ? '隐藏密码' : '显示密码'"
+                    :aria-label="showConfirmPwd ? '隐藏密码' : '显示密码'"
+                    @click="showConfirmPwd = !showConfirmPwd"
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path v-if="!showConfirmPwd" d="M3.5 3.5l17 17" />
+                    </svg>
+                  </button>
+                </div>
+              </label>
+
+              <p class="etip">改完要重新登录，其他设备上的登录也会一起失效。</p>
+            </div>
+
+            <footer class="efoot">
+              <button class="ecancel" @click="closePwd">取消</button>
+              <button class="esave" :disabled="pwd.saving" @click="savePwd">
+                {{ pwd.saving ? '提交中…' : '确认修改' }}
+              </button>
+            </footer>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 
@@ -332,21 +518,26 @@ onMounted(async () => {
   max-width: 660px;
   display: flex;
   flex-direction: column;
-  border-radius: 24px;
+  border-radius: 20px;
   min-height: 0;
-  overflow: hidden;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.11));
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--surface);
 }
 
 .head {
   flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 20px 24px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
 .head h1 {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--text);
@@ -373,7 +564,7 @@ onMounted(async () => {
   border: 0;
   background: transparent;
   cursor: pointer;
-  border-radius: 30px;
+  border-radius: 24px;
   transition: transform 0.16s;
 }
 
@@ -406,18 +597,17 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(20, 26, 38, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  background: rgba(38, 32, 25, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 6px 14px -6px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
+    0 6px 14px -6px rgba(17, 24, 39, 0.12),
+    inset 0 1px 0 rgba(0, 0, 0, 0.11);
 }
 
 .avatar-btn:hover .cam {
   color: var(--accent);
-  border-color: rgba(52, 211, 156, 0.5);
+  border-color: rgba(154, 85, 57, 0.5);
 }
 
 .file {
@@ -434,7 +624,7 @@ onMounted(async () => {
 
 .p-sub {
   margin-top: 7px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
   letter-spacing: 0.2px;
 }
@@ -464,10 +654,10 @@ onMounted(async () => {
   gap: 4px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(0, 0, 0, 0.055);
+  border: 1px solid rgba(0, 0, 0, 0.08);
 }
 .p-tag.muted {
   color: var(--text-3);
@@ -488,17 +678,17 @@ onMounted(async () => {
   gap: 6px;
   height: 34px;
   padding: 0 16px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.08);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: background 0.16s, border-color 0.16s, transform 0.14s;
 }
 .edit-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.11);
+  border-color: var(--line-2);
   transform: translateY(-1px);
 }
 .edit-btn:active {
@@ -507,12 +697,11 @@ onMounted(async () => {
 
 /* ---------- 分组 ---------- */
 .group {
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   overflow: hidden;
   margin-bottom: 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .row {
@@ -530,19 +719,19 @@ onMounted(async () => {
   position: absolute;
   top: 0;
   left: 18px;
-  right: 0;
+  right: 18px;
   height: 1px;
-  background: rgba(255, 255, 255, 0.055);
+  background: var(--line);
 }
 
 .label {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-2);
   flex: none;
 }
 
 .value {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
   display: flex;
   align-items: center;
@@ -558,22 +747,47 @@ onMounted(async () => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.13);
   display: inline-block;
   flex: none;
 }
 .dot.on {
   background: var(--accent);
-  box-shadow: 0 0 7px rgba(61, 220, 151, 0.8);
+}
+
+/* 可点的那一行（修改密码） */
+.row-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.row-btn:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+.row-btn:hover .label {
+  color: var(--text);
+}
+.chev {
+  color: var(--text-3);
+  transition: color 0.16s, transform 0.16s;
+}
+.row-btn:hover .chev {
+  color: var(--accent);
+  transform: translateX(2px);
 }
 
 .mock-tip {
   margin-bottom: 14px;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgba(251, 191, 92, 0.09);
   border: 1px solid rgba(251, 191, 92, 0.2);
-  color: #f3c984;
+  color: #8a6414;
   font-size: 12px;
   line-height: 1.65;
 }
@@ -581,10 +795,10 @@ onMounted(async () => {
 .logout {
   width: 100%;
   height: 46px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 107, 107, 0.24);
   background: rgba(255, 107, 107, 0.08);
-  color: #ff9a9a;
+  color: var(--danger);
   font-size: 14px;
   cursor: pointer;
   transition: background 0.16s;
@@ -603,8 +817,6 @@ onMounted(async () => {
   justify-content: center;
   padding: 24px;
   background: rgba(8, 12, 20, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 .epanel {
@@ -613,15 +825,13 @@ onMounted(async () => {
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  border-radius: 22px;
+  border-radius: 20px;
   overflow: hidden;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.14));
-  backdrop-filter: blur(30px) saturate(180%) brightness(1.2);
-  -webkit-backdrop-filter: blur(30px) saturate(180%) brightness(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.15);
   box-shadow:
-    0 30px 70px -24px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    0 30px 70px -24px rgba(17, 24, 39, 0.12),
+    inset 0 1px 0 rgba(0, 0, 0, 0.22);
 }
 
 .ehead {
@@ -642,9 +852,9 @@ onMounted(async () => {
 .eclose {
   width: 28px;
   height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.055);
   color: var(--text-2);
   display: flex;
   align-items: center;
@@ -652,7 +862,7 @@ onMounted(async () => {
   cursor: pointer;
 }
 .eclose:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.08);
   color: var(--text);
 }
 
@@ -683,16 +893,16 @@ onMounted(async () => {
 .elink {
   height: 30px;
   padding: 0 12px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.11);
+  background: rgba(0, 0, 0, 0.06);
   color: var(--text);
   font-size: 12px;
   cursor: pointer;
   transition: background 0.16s;
 }
 .elink:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.11);
 }
 .etip {
   margin: 8px 0 0;
@@ -711,7 +921,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 7px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
@@ -725,11 +935,11 @@ onMounted(async () => {
 .efield textarea {
   width: 100%;
   padding: 10px 13px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.11);
+  background: rgba(0, 0, 0, 0.08);
   outline: none;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--text);
   resize: none;
@@ -737,13 +947,42 @@ onMounted(async () => {
 }
 .efield input::placeholder,
 .efield textarea::placeholder {
-  color: rgba(255, 255, 255, 0.38);
+  color: var(--text-3);
 }
 .efield input:focus,
 .efield textarea:focus {
-  border-color: rgba(61, 220, 151, 0.5);
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.12);
+  border-color: rgba(154, 85, 57, 0.5);
+  background: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 3px rgba(154, 85, 57, 0.12);
+}
+
+/* 密码框 + 右边的眼睛 */
+.pwd-wrap {
+  position: relative;
+}
+.pwd-wrap input {
+  padding-right: 42px;
+}
+.eye {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.16s, background 0.16s;
+}
+.eye:hover {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .efoot {
@@ -758,27 +997,27 @@ onMounted(async () => {
   flex: 1;
   height: 40px;
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   border: 1px solid transparent;
 }
 
 .ecancel {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.08);
   color: var(--text-2);
 }
 .ecancel:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.08);
 }
 
 .esave {
-  background: linear-gradient(145deg, #55e6ab, #22c58a);
-  color: #04231a;
+  background: var(--accent);
+  color: #fff;
   font-weight: 600;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 10px 24px -10px rgba(61, 220, 151, 0.8);
+    inset 0 1px 0 rgba(0, 0, 0, 0.11),
+    0 10px 24px -10px rgba(154, 85, 57, 0.8);
 }
 .esave:disabled {
   opacity: 0.65;

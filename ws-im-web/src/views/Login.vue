@@ -79,20 +79,20 @@ async function onRegister() {
         </div>
 
         <h1>ws<span>·</span>im</h1>
-        <p class="slogan">一个跑在 Spring WebSocket 上的私聊</p>
+        <p class="slogan">一个即时私聊系统</p>
 
         <ul class="points">
           <li>
             <i></i>
-            HTTP 发消息，WebSocket 只负责推
+            Spring Boot + Vue 3
           </li>
           <li>
             <i></i>
-            游标分页 · 未读数 · 已读回执
+            WebSocket 实时推送
           </li>
           <li>
             <i></i>
-            幂等键 · 令牌桶限流 · Trie 敏感词
+            数据存在自己的服务器上
           </li>
         </ul>
       </section>
@@ -254,15 +254,15 @@ async function onRegister() {
 .logo {
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #04231a;
-  background: linear-gradient(145deg, #6deebb, #22c58a);
+  color: #fff;
+  background: var(--accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 16px 40px -14px rgba(61, 220, 151, 0.9);
+    inset 0 1px 0 rgba(0, 0, 0, 0.22),
+    0 16px 40px -14px rgba(154, 85, 57, 0.9);
   margin-bottom: 26px;
 }
 
@@ -271,7 +271,7 @@ async function onRegister() {
   font-size: 46px;
   font-weight: 650;
   letter-spacing: -1.4px;
-  color: #fff;
+  color: var(--text);
   line-height: 1;
 }
 
@@ -282,7 +282,7 @@ async function onRegister() {
 
 .slogan {
   margin: 14px 0 30px;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--text-2);
   letter-spacing: 0.2px;
 }
@@ -300,38 +300,37 @@ async function onRegister() {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-3);
   letter-spacing: 0.2px;
 }
 
 .points i {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px rgba(61, 220, 151, 0.9);
   flex: none;
 }
 
 /* ---------- 表单卡 ---------- */
 .card {
-  border-radius: 26px;
+  border-radius: 24px;
   padding: 34px 30px 26px;
   animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
 }
 
 .card h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 600;
-  color: #fff;
+  color: var(--text);
   letter-spacing: 0.2px;
 }
 
 .sub {
   margin: 7px 0 24px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
 }
 
@@ -342,7 +341,7 @@ async function onRegister() {
 
 .field span {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.4px;
   color: var(--text-3);
   margin-bottom: 7px;
@@ -353,23 +352,23 @@ async function onRegister() {
   height: 44px;
   padding: 0 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
   outline: none;
   font-size: 14px;
   color: var(--text);
   transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 .field input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-3);
 }
 
 .field input:focus {
-  border-color: rgba(61, 220, 151, 0.45);
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.1);
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(154, 85, 57, 0.09);
 }
 
 /* 密码框 + 右侧小眼睛 */
@@ -393,7 +392,7 @@ async function onRegister() {
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
@@ -402,7 +401,7 @@ async function onRegister() {
 
 .eye:hover {
   color: var(--accent);
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(0, 0, 0, 0.055);
 }
 
 .eye:active {
@@ -415,13 +414,13 @@ async function onRegister() {
   margin-top: 8px;
   border: 0;
   border-radius: 12px;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
-  color: #04231a;
-  background: linear-gradient(145deg, #5eeab0, #22c58a);
+  color: #fff;
+  background: var(--accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 12px 28px -10px rgba(61, 220, 151, 0.9);
+    inset 0 1px 0 rgba(0, 0, 0, 0.1),
+    0 6px 14px -6px rgba(154, 85, 57, 0.55);
   cursor: pointer;
   transition: transform 0.14s, box-shadow 0.14s;
 }
@@ -429,8 +428,8 @@ async function onRegister() {
 .primary:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 16px 32px -10px rgba(61, 220, 151, 1);
+    inset 0 1px 0 rgba(0, 0, 0, 0.22),
+    0 16px 32px -10px rgba(154, 85, 57, 1);
 }
 
 .primary:active:not(:disabled) {
@@ -449,7 +448,7 @@ async function onRegister() {
   border: 0;
   background: transparent;
   color: var(--text-3);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   padding: 6px;
   transition: color 0.16s;
@@ -461,11 +460,11 @@ async function onRegister() {
 .mock {
   margin-top: 18px;
   padding: 10px 13px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: rgba(251, 191, 92, 0.09);
   border: 1px solid rgba(251, 191, 92, 0.18);
-  color: #f3c984;
-  font-size: 11.5px;
+  color: #8a6414;
+  font-size: 12px;
   line-height: 1.6;
   text-align: center;
 }

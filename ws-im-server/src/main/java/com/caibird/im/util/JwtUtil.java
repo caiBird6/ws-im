@@ -1,7 +1,7 @@
 package com.caibird.im.util;
 
 import com.caibird.im.common.exception.BizException;
-import com.caibird.im.common.ErrorCode;
+import com.caibird.im.common.enums.ErrorCode;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;

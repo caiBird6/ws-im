@@ -14,7 +14,7 @@ import {
   sendMessage,
   unreadTotal
 } from '@/api'
-import { connectStomp, disconnectStomp } from '@/utils/stomp'
+import { connect as socketConnect, disconnect as socketDisconnect } from '@/utils/socket'
 import { useUserStore } from './user'
 
 function genId() {
@@ -48,7 +48,7 @@ export const useChatStore = defineStore('chat', () => {
   const myId = computed(() => userStore.profile?.userId ?? userStore.profile?.id ?? null)
 
   const activeConv = computed(
-    () => conversations.value.find((c) => c.id === activeId.value) || null
+    () => conversations.value.find((c) => String(c.id) === String(activeId.value)) || null
   )
   const activeMessages = computed(() => messages[activeId.value] || [])
   const totalUnread = computed(
@@ -105,7 +105,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function patchConversation(convId, patch) {
-    const conv = conversations.value.find((c) => c.id === convId)
+    const conv = conversations.value.find((c) => String(c.id) === String(convId))
     if (conv) Object.assign(conv, patch)
   }
 
@@ -139,8 +139,12 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   async function refreshUnread() {
-    const res = await unreadTotal()
-    if (res.code === 0) unreadSum.value = res.data?.total || 0
+    try {
+      const res = await unreadTotal()
+      if (res.code === 0) unreadSum.value = res.data?.total || 0
+    } catch (e) {
+      /* 接口还没实现时不要拖垮整个 init */
+    }
   }
 
   /**
@@ -149,7 +153,7 @@ export const useChatStore = defineStore('chat', () => {
    * 顺序反了就永远看不到那条分隔线——这是真实 IM 的处理方式。
    */
   async function openConversation(convId) {
-    const conv = conversations.value.find((c) => c.id === convId)
+    const conv = conversations.value.find((c) => String(c.id) === String(convId))
     const unread = conv?.unread || 0
 
     activeId.value = convId
@@ -198,7 +202,7 @@ export const useChatStore = defineStore('chat', () => {
 
   /* ---------- 发消息：乐观更新 + 状态机 ---------- */
 
-  async function send(content) {
+  async function send(content, type = 'TEXT') {
     const convId = activeId.value
     const text = (content || '').trim()
     if (!convId || !text) return false
@@ -212,7 +216,7 @@ export const useChatStore = defineStore('chat', () => {
       id: `tmp-${clientMsgId}`,
       clientMsgId,
       conversationId: convId,
-      type: 'TEXT',
+      type,
       content: text,
       createdAt: new Date().toISOString(),
       isMine: true,
@@ -221,10 +225,20 @@ export const useChatStore = defineStore('chat', () => {
 
     // 先上屏。用户点了发送就应该立刻看到气泡，而不是等网络。
     appendMessage(convId, temp)
-    patchConversation(convId, { lastMsgPreview: text, lastMsgAt: temp.createdAt })
-    sortConversations()
+    const preview =
+      type === 'IMAGE' ? '[图片]' : type === 'VOICE' ? '[语音]' : type === 'STICKER' ? '[表情]' : text
+
+    const existed = conversations.value.some((c) => String(c.id) === String(convId))
+    if (existed) {
+      patchConversation(convId, { lastMsgPreview: preview, lastMsgAt: temp.createdAt })
+      sortConversations()
+    }
 
     await deliver(convId, temp)
+
+    // 新会话：列表里还没有他，发完重新拉一次，让这条会话出现在左边
+    if (!existed) await loadConversations()
+
     return true
   }
 
@@ -232,7 +246,7 @@ export const useChatStore = defineStore('chat', () => {
   async function deliver(convId, msg) {
     try {
       const res = await sendMessage(convId, {
-        type: 'TEXT',
+        type: msg.type || 'TEXT',
         content: msg.content,
         clientMsgId: msg.clientMsgId
       })
@@ -301,7 +315,7 @@ export const useChatStore = defineStore('chat', () => {
     if (idx < 0) return
     list.splice(idx, 1)
 
-    const conv = conversations.value.find((c) => c.id === convId)
+    const conv = conversations.value.find((c) => String(c.id) === String(convId))
     if (!conv) return
     const last = list[list.length - 1]
     conv.lastMsgPreview = last ? (last.recalled ? '消息已撤回' : last.content) : ''
@@ -315,10 +329,14 @@ export const useChatStore = defineStore('chat', () => {
     if (lastReadAt[convId] && now - lastReadAt[convId] < 1000) return
     lastReadAt[convId] = now
 
-    const res = await markRead(convId)
-    if (res.code === 0) {
-      patchConversation(convId, { unread: 0 })
-      unreadSum.value = Math.max(0, unreadSum.value - (res.data?.cleared || 0))
+    try {
+      const res = await markRead(convId)
+      if (res.code === 0) {
+        patchConversation(convId, { unread: 0 })
+        unreadSum.value = Math.max(0, unreadSum.value - (res.data?.cleared || 0))
+      }
+    } catch (e) {
+      /* 已读接口没实现时静默失败：清未读是锦上添花，不该阻断打开会话 */
     }
   }
 
@@ -356,17 +374,16 @@ export const useChatStore = defineStore('chat', () => {
       if (convId === activeId.value) {
         readCurrent()
       } else {
-        const conv = conversations.value.find((c) => c.id === convId)
-        if (conv) conv.unread = (conv.unread || 0) + 1
-        unreadSum.value += 1
-        toast.info(`${data.message.fromId}：${msg.content}`)
+        const conv = conversations.value.find((c) => String(c.id) === String(convId))
+        if (conv) {
+          conv.unread = (conv.unread || 0) + 1
+          unreadSum.value += 1
+        } else {
+          // 新会话：列表里还没有这个人，整份重新拉一次
+          loadConversations()
+        }
+        // 列表上已经有红点和预览，不再额外弹提示，避免同一条信息说两遍
       }
-    }
-
-    if (event === 'MESSAGE_RECALLED') {
-      const list = messages[data.conversationId] || []
-      const msg = list.find((m) => String(m.id) === String(data.messageId))
-      if (msg) msg.recalled = true
     }
 
     if (event === 'READ_RECEIPT') {
@@ -378,18 +395,44 @@ export const useChatStore = defineStore('chat', () => {
   function onNoticePush(payload) {
     const { event, data } = payload || {}
     if (event === 'FRIEND_REQUEST') {
-      requests.value.unshift({
-        id: data.requestId,
-        fromUser: data.fromUser,
-        message: data.message,
-        status: 'PENDING',
-        createdAt: new Date().toISOString()
-      })
-      toast.info(`${data.fromUser?.nickname || '有人'} 请求加你为好友`)
+      // 收到申请：静默刷新申请列表，红点自己会冒出来
+      loadRequests()
     }
     if (event === 'FRIEND_ACCEPTED') {
+      // 我的申请被同意：静默刷新好友列表 + 会话列表
       loadFriends()
-      toast.success('好友申请已通过')
+      loadConversations()
+    }
+    if (event === 'FRIEND_DELETE') {
+      // 对方把我删了：静默刷新好友列表 + 会话列表
+      loadFriends()
+      loadConversations()
+    }
+    if (event === 'MESSAGE_RECALLED') {
+      // 对方撤回了消息：把对应会话里那条消息标成「已撤回」
+      const list = messages[data.conversationId] || []
+      const msg = list.find((m) => String(m.id) === String(data.messageId))
+      if (msg) msg.recalled = true
+      // 顺手更新会话列表预览
+      const conv = conversations.value.find((c) => String(c.id) === String(data.conversationId))
+      if (conv && list.length) {
+        const last = list[list.length - 1]
+        conv.lastMsgPreview = last.recalled ? '消息已撤回' : last.content
+      }
+    }
+    if (event === 'PRESENCE') {
+      // 好友上线/下线：直接改本地好友列表，不用重新拉接口
+      const friend = friends.value.find((f) => String(f.userId) === String(data.userId))
+      if (friend) {
+        friend.online = !!data.online
+        if (data.lastActiveAt) friend.lastActiveAt = data.lastActiveAt
+      }
+      // 会话列表里的 peer 也要同步，聊天页顶部的「在线/离线」才能实时变
+      const conv = conversations.value.find((c) => String(c.peer?.userId) === String(data.userId))
+      if (conv && conv.peer) {
+        conv.peer.online = !!data.online
+        if (data.lastActiveAt) conv.peer.lastActiveAt = data.lastActiveAt
+      }
     }
   }
 
@@ -399,10 +442,24 @@ export const useChatStore = defineStore('chat', () => {
       return
     }
     if (!userStore.token) return
-    connectStomp({
-      token: userStore.token,
-      onChat: onChatPush,
-      onNotice: onNoticePush,
+    // 已经连上或正在连，就别重复连
+    if (wsStatus.value === 'open') return
+
+    socketConnect(userStore.token, {
+      onMessage: (msg) => {
+        if (!msg) return
+        // 带 event 字段的是「事件通知」（好友申请/同意等），走 onNoticePush
+        if (msg.event) {
+          onNoticePush(msg)
+          return
+        }
+        // 没 event 字段就是聊天消息，包一层伪装成 onChatPush 的形状
+        if (!msg.id) return
+        onChatPush({
+          event: 'NEW_MESSAGE',
+          data: { conversationId: msg.conversationId, message: msg }
+        })
+      },
       onStatus: (s) => {
         wsStatus.value = s
       }
@@ -410,12 +467,13 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function closeWs() {
-    disconnectStomp()
+    socketDisconnect()
     wsStatus.value = 'idle'
   }
 
   async function init() {
-    await Promise.all([loadConversations(), loadFriends(), loadRequests(), refreshUnread()])
+    /* 未读总数接口还没实现，先靠 conversations 里的 unread 本地累加 */
+    await Promise.all([loadConversations(), loadFriends(), loadRequests()])
     connectWs()
   }
 

@@ -1,7 +1,7 @@
 package com.caibird.im.common.handler;
 
 import com.caibird.im.common.exception.BizException;
-import com.caibird.im.common.ErrorCode;
+import com.caibird.im.common.enums.ErrorCode;
 import com.caibird.im.common.Result;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;

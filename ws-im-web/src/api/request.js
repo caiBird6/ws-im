@@ -22,7 +22,8 @@ request.interceptors.response.use(
     const body = res.data
     if (body && body.code !== 0) {
       tip('error', body.message || '请求失败')
-      return Promise.reject(new Error(body.message || '请求失败'))
+      // 打个标记：这里已经弹过提示了，页面 catch 里别再弹第二次
+      return Promise.reject(Object.assign(new Error(body.message || '请求失败'), { _handled: true }))
     }
     return body
   },
@@ -43,6 +44,7 @@ request.interceptors.response.use(
     } else {
       tip('error', msg || '网络异常，请检查后端是否启动')
     }
+    err._handled = true
     return Promise.reject(err)
   }
 )

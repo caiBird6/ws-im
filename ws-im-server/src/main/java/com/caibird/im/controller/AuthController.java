@@ -9,6 +9,7 @@ import com.caibird.im.pojo.vo.RegisterVO;
 import com.caibird.im.service.AuthService;
 import com.caibird.im.service.TokenService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -18,10 +19,10 @@ import java.beans.beancontext.BeanContext;
 
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/auth")
 public class AuthController {
-    @Autowired
-    private AuthService authservice;
+    private final AuthService authservice;
 
     /**
      * 新用户注册

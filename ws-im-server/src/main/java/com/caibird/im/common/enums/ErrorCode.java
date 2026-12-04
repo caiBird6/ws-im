@@ -1,4 +1,4 @@
-package com.caibird.im.common;
+package com.caibird.im.common.enums;
 
 /**
  * 号段：0 成功 / 1xxxx 通用参数 / 2xxxx 认证权限 / 3xxxx 用户好友 / 4xxxx 会话消息 / 5xxxx WebSocket / 9xxxx 系统
@@ -37,11 +37,13 @@ public enum ErrorCode {
     EMPTY_MESSAGE(40004, 400, "消息内容不能为空"),
     MESSAGE_TOO_LONG(40005, 400, "消息内容过长"),
     MESSAGE_VIOLATION(40006, 400, "消息含有违规内容"),
+    MESSAGE_EMPTY(40011, 400, "消息内容不能为空"),
     RECALL_TIMEOUT(40007, 409, "超过撤回时限（2 分钟）"),
     RECALL_NOT_OWNER(40008, 403, "只能撤回自己发送的消息"),
     ALREADY_RECALLED(40009, 409, "该消息已撤回"),
     FILE_READ_FAILED(41000, 500, "文件读取失败"),
-    FILE_TOO_LARGE(42000, 413, "头像不能超过 10MB"),
+    FILE_TOO_LARGE(42000, 413, "文件不能超过 10MB"),
+    FILE_TYPE_NOT_ALLOWED(43000, 415, "不支持的文件类型"),
     // ---------- WebSocket 50000–50999 ----------
     WS_AUTH_FAILED(50001, 401, "WebSocket 握手鉴权失败"),
 

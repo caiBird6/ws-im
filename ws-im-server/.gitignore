@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+
+# 本地私有配置（含真实密码，绝不进仓库）
+application-local.yml
+
+# 环境变量文件
+.env
+.env.production
+.env.local

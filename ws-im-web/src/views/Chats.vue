@@ -1,10 +1,9 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { useChatStore } from '@/stores/chat'
 import { useUserStore } from '@/stores/user'
-import { toast } from '@/utils/ui'
 import Avatar from '@/components/Avatar.vue'
 import ChatPanel from '@/components/ChatPanel.vue'
 
@@ -29,6 +28,15 @@ const activeConvId = computed(() => {
 
 const inChat = computed(() => !!activeConvId.value)
 
+/** 路由里的会话 id 要同步给 store，否则 activeConv 是 null，聊天头就取不到对方头像和昵称 */
+watch(
+  activeConvId,
+  (id) => {
+    if (id) chatStore.openConversation(id).catch(() => {})
+  },
+  { immediate: true }
+)
+
 function formatTime(t) {
   if (!t) return ''
   const d = dayjs(t)
@@ -51,7 +59,11 @@ const list = computed(() => {
 
 function previewOf(c) {
   if (chatStore.drafts[c.id]) return chatStore.drafts[c.id]
-  return c.lastMsgPreview || '还没有消息'
+  const t = c.lastMsgPreview || ''
+  if (!t) return '还没有消息'
+  // 后端把图片 URL 当预览发过来了，界面这一侧先翻译成 [图片]
+  if (t.startsWith('http://') || t.startsWith('https://') || t.startsWith('/')) return '[图片]'
+  return t
 }
 
 function open(c) {
@@ -65,9 +77,10 @@ onMounted(async () => {
   try {
     if (!userStore.profile) await userStore.fetchMe()
     if (!chatStore.conversations.length) await chatStore.init()
+    // 无论会话列表空不空，都确保 WS 连上（否则实时推送收不到）
+    chatStore.connectWs()
   } catch (e) {
-    // 后端目前只有 auth 模块，会话 / 好友接口还是 404，列表空着属正常
-    toast.warning('会话列表还没接通（后端未实现），当前只联调了登录注册')
+    console.warn('[chats] 初始化未完成', e)
   }
 })
 
@@ -105,9 +118,10 @@ onUnmounted(() => {
 
       <div class="conv-scroll">
         <button
-          v-for="c in list"
+          v-for="(c, i) in list"
           :key="c.id"
           class="conv"
+          :style="{ animationDelay: Math.min(i, 8) * 32 + 'ms' }"
           :class="{ on: String(c.id) === activeConvId }"
           @click="open(c)"
         >
@@ -166,30 +180,31 @@ onUnmounted(() => {
 <style scoped>
 .chats {
   display: grid;
-  grid-template-columns: 312px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
   height: 100%;
   min-height: 0;
 }
 
-/* 两栏都是同一套玻璃，但左栏稍微实一点，做出前后层次 */
+/* 两块面板：同一层表面，靠投影浮在暖底上 */
 .list-panel,
 .chat-panel {
-  border-radius: 24px;
+  border-radius: 16px;
   min-height: 0;
   overflow: hidden;
+  box-shadow: var(--shadow-panel);
 }
 
 .list-panel {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.21), rgba(255, 255, 255, 0.12));
+  background: var(--surface);
 }
 
 .chat-panel {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07));
+  background: var(--surface);
 }
 
 /* ---------- 列表头 ---------- */
@@ -198,23 +213,23 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 20px 12px;
+  padding: 24px 20px 16px 16px;
 }
 
 .head h1 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
   color: var(--text);
 }
 
 .round {
   width: 30px;
   height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.04);
   color: var(--text-2);
   display: flex;
   align-items: center;
@@ -223,9 +238,9 @@ onUnmounted(() => {
   transition: all 0.16s;
 }
 .round:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.08);
   color: var(--text);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--line-2);
 }
 
 /* ---------- 搜索 ---------- */
@@ -234,19 +249,19 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
-  margin: 0 14px 10px;
-  padding: 0 11px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  height: 36px;
+  margin: 0 16px 12px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   color: var(--text-3);
   transition: border-color 0.16s, background 0.16s;
 }
 
 .search:focus-within {
-  border-color: rgba(61, 220, 151, 0.45);
-  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(154, 85, 57, 0.45);
+  background: rgba(0, 0, 0, 0.08);
 }
 
 .search input {
@@ -279,31 +294,51 @@ onUnmounted(() => {
 }
 
 .conv {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 10px;
-  margin-bottom: 2px;
-  border: 1px solid transparent;
-  border-radius: 15px;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 12px;
   background: transparent;
   text-align: left;
+  animation: conv-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   cursor: pointer;
-  transition: background 0.16s, border-color 0.16s;
+  transition: background 0.14s;
 }
 
 .conv:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(0, 0, 0, 0.035);
 }
 
-/* 选中：一块被照亮的玻璃 */
+@keyframes conv-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 会话之间一条细线：从文字起点开始，不顶到最左，也不碰到右边缘 */
+.conv + .conv::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 72px;
+  right: 16px;
+  height: 1px;
+  background: var(--line);
+}
+
+/* 选中：一层极淡的强调色，不做阴影不做边框 */
 .conv.on {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.11));
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 16px -12px rgba(0, 0, 0, 0.7);
+  background: rgba(154, 85, 57, 0.13);
 }
 
 .meta {
@@ -311,7 +346,7 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .line {
@@ -323,7 +358,8 @@ onUnmounted(() => {
 }
 
 .name {
-  font-size: 13.5px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -332,12 +368,13 @@ onUnmounted(() => {
 
 .time {
   flex: none;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .preview {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -345,7 +382,7 @@ onUnmounted(() => {
 }
 
 .draft {
-  color: #ff8080;
+  color: var(--danger);
   font-weight: 400;
   margin-right: 1px;
 }
@@ -355,13 +392,13 @@ onUnmounted(() => {
   min-width: 17px;
   height: 17px;
   padding: 0 5px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #ff7b7b, #ef4444);
+  border-radius: 10px;
+  background: #b85c3f;
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 17px;
   text-align: center;
-  box-shadow: 0 3px 8px -3px rgba(239, 68, 68, 0.8);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- 空态 ---------- */
@@ -377,21 +414,21 @@ onUnmounted(() => {
 
 .empty p {
   margin: 14px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .ghost {
   margin-top: 16px;
   padding: 7px 16px;
-  border: 1px solid rgba(61, 220, 151, 0.35);
+  border: 1px solid rgba(154, 85, 57, 0.35);
   border-radius: 10px;
-  background: rgba(61, 220, 151, 0.12);
-  color: #8df0c4;
-  font-size: 12.5px;
+  background: rgba(154, 85, 57, 0.12);
+  color: var(--accent);
+  font-size: 13px;
   cursor: pointer;
 }
 .ghost:hover {
-  background: rgba(61, 220, 151, 0.2);
+  background: rgba(154, 85, 57, 0.2);
 }
 
 /* ---------- 右侧空面板 ---------- */
@@ -405,14 +442,14 @@ onUnmounted(() => {
   width: 74px;
   height: 74px;
   margin: 0 auto 18px;
-  border-radius: 24px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--text-2);
+  background: rgba(0, 0, 0, 0.055);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 .placeholder p {
@@ -424,7 +461,7 @@ onUnmounted(() => {
 .ph-sub {
   display: block;
   margin-top: 7px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 

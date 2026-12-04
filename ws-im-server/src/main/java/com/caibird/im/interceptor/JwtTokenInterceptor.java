@@ -1,6 +1,6 @@
 package com.caibird.im.interceptor;
 
-import com.caibird.im.common.ErrorCode;
+import com.caibird.im.common.enums.ErrorCode;
 import com.caibird.im.common.context.BaseContext;
 import com.caibird.im.service.TokenService;
 import com.caibird.im.util.JwtUtil;
